@@ -82,3 +82,9 @@ public sealed record LinkedDocument(
     string OwnerGuid,
     string FileName,
     string RtfContent);
+
+/// <summary>EA GUIDs aren't namespaced by type, so resolving one means reporting which table it came from.</summary>
+public sealed record GuidSearchResult(
+    string ObjectType,
+    string Guid,
+    int InternalId);

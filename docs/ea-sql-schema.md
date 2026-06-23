@@ -139,21 +139,32 @@ WHERE Type IN ('element property', 'connector property')
   AND Name IN ('CustomProperties', 'MOFProps', 'Stereotypes')
   AND Client = '{elementOrConnectorGuid}'
 ```
-`Description` holds an XML blob (the addin caches this per-client-GUID and parses it via live COM
-properties elsewhere — it never had to hand-parse the XML itself since `Element.StereotypeEx` /
-`Element.CustomProperties` do that for it through COM). **This is the main gap for SQL backends**:
-we'll need to parse that XML ourselves to resolve full profile-qualified stereotypes and MDG custom
-properties, since there's no COM session to ask. Treat `t_object.Stereotype` /
-`t_connector.Stereotype` as the legacy/simple-case column (single stereotype, no profile prefix);
-fall back to parsing `t_xref` for anything profile-qualified or multi-valued.
+`Description` is **not XML** — it's EA's own pseudo-tag delimited format, confirmed against
+`EAExample.qea`:
+```
+@STEREO;Name=NavigationCell;GUID={E8D06774-24E1-4b6e-8E54-EC166F46BFCF};@ENDSTEREO;
+```
+One `@STEREO;...;@ENDSTEREO;` block per stereotype applied (multiple blocks concatenated for
+multi-stereotype elements); `Name` is the bare stereotype name, `GUID` points at the stereotype's
+defining element in the MDG profile's own model (follow it to resolve the owning profile name for
+the `Profile::StereotypeName` form). `t_object.Stereotype`/`t_connector.Stereotype` holds only the
+bare name with no profile prefix and is frequently blank even when `t_xref` has a `Stereotypes`
+entry for that GUID — **`t_xref` is authoritative when present; fall back to the plain column
+otherwise.** `CustomProperties`/`MOFProps` rows presumably use a similar `@`-delimited convention
+(not yet confirmed against a real example) — re-check before relying on it.
 
-## Known gaps (not resolved via this decompile — needs community schema docs)
+## Tagged value tables (confirmed against `EAExample.qea`)
 
-- **Tagged values** (`find_elements_by_tagged_value`): the addin only ever touches these through
-  `Element.TaggedValues` / `Connector.TaggedValues` / `Attribute.TaggedValues` COM collections.
-  Community-documented schema points at `t_objectproperties` (element tagged values, modern
-  schema), `t_attributetag`, `t_connectortag`, `t_operationtag` — verify against a real `.qea`
-  before relying on this.
-- **`t_xref` XML schema** for `Stereotypes`/`MOFProps`/`CustomProperties` — format wasn't
-  fully reverse-engineered here; inspect a real `Description` value from an MDG-stereotyped element
-  in a test `.qea` to nail down the tag structure.
+No raw SQL in the addin (COM-only there), but confirmed directly via `PRAGMA table_info` /
+sample rows:
+
+- **`t_objectproperties`** — element tagged values: `Object_ID, Property, Value, Notes, ea_guid`
+- **`t_attributetag`** — attribute tagged values: `PropertyID, ElementID, Property, VALUE, NOTES, ea_guid`
+- **`t_connectortag`** — connector tagged values: same shape as `t_attributetag`
+- **`t_operationtag`** — operation tagged values: same shape as `t_attributetag`
+
+Gotcha: the owning-row column is named `Object_ID` on `t_objectproperties` but `ElementID` on the
+other three (despite "Element" being a misnomer there — it's actually the attribute/connector/
+operation's own ID, not an element ID). Column casing (`VALUE`/`NOTES` vs `Value`/`Notes`) is also
+inconsistent between tables — harmless in SQLite/MySQL (case-insensitive identifiers) but worth
+matching exactly if a backend ever goes through a case-sensitive provider.

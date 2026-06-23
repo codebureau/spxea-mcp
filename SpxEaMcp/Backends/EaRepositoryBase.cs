@@ -17,7 +17,7 @@ public abstract class EaRepositoryBase : IEaRepository
     public virtual Task<IReadOnlyList<ElementInfo>> FindElementsByNameAsync(string name, CancellationToken ct = default) => throw new NotImplementedException();
     public virtual Task<IReadOnlyList<PackageInfo>> FindPackagesByNameAsync(string name, CancellationToken ct = default) => throw new NotImplementedException();
     public virtual Task<IReadOnlyList<DiagramInfo>> FindElementInDiagramsAsync(string elementGuid, CancellationToken ct = default) => throw new NotImplementedException();
-    public virtual Task<object?> GuidSearchAsync(string guid, CancellationToken ct = default) => throw new NotImplementedException();
+    public virtual Task<GuidSearchResult?> GuidSearchAsync(string guid, CancellationToken ct = default) => throw new NotImplementedException();
 
     public virtual Task<IReadOnlyList<ElementInfo>> FindElementsByStereotypeAsync(string stereotype, CancellationToken ct = default) => throw new NotImplementedException();
     public virtual Task<IReadOnlyList<ElementInfo>> FindElementsByTaggedValueAsync(string tagName, string? tagValue, CancellationToken ct = default) => throw new NotImplementedException();
