@@ -26,7 +26,7 @@ public interface IEaRepository
 
     Task<IReadOnlyList<DiagramInfo>> FindElementInDiagramsAsync(string elementGuid, CancellationToken ct = default);
 
-    Task<object?> GuidSearchAsync(string guid, CancellationToken ct = default);
+    Task<GuidSearchResult?> GuidSearchAsync(string guid, CancellationToken ct = default);
 
     // --- Extended enquiry tools: implemented across all three backends ---
 

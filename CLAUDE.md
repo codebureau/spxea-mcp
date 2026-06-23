@@ -4,16 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-The project is scaffolded but unimplemented: `IEaRepository` declares the full tool surface, all
-three backends exist as stubs (every method throws `NotImplementedException`, except
-`get_current_*` on the SQL backends which throw `EaNotSupportedException`), and one example tool
-(`get_root_packages`) is wired end-to-end to prove the MCP pipeline works. No backend has real EA
-data access yet.
+`SqliteBackend` implements all 9 "enquiry tools" (`get_root_packages`, `get_packages_information`,
+`get_elements_information`, `get_connectors_information`, `get_diagrams_information`,
+`find_elements_by_name`, `find_packages_by_name`, `find_element_in_diagrams`, `guid_search`) against
+a real `.qea` SQLite file, wired end-to-end through matching `[McpServerTool]`s in
+`Tools/EnquiryTools.cs`. Queries and column mappings are documented in `docs/ea-sql-schema.md`.
+Verified manually against `EAExample.qea` (the populated fixture in the EA Trial install —
+`EABase.qea` is an empty template, useless for testing queries).
+
+Everything else is still a stub: the "extended enquiry tools" (`find_elements_by_stereotype`,
+`find_elements_by_tagged_value`, `get_element_dependencies`, `search_model`, `get_model_metrics`,
+`query_model`, `export_xmi`) aren't implemented yet — tagged-value tables and the stereotype
+`t_xref` format are now documented in `docs/ea-sql-schema.md`, but the parsing/resolution logic
+isn't written. `DbmsBackend` and `ComBackend` are untouched stubs (`NotImplementedException`, or
+`EaNotSupportedException` for `get_current_*` on `DbmsBackend`).
 
 The natural next steps, per `CONTEXT.md`, are (in order):
 1. ~~Scaffold the C# project structure and `IEaRepository` interface~~ — done
-2. Decompile `MCP_EA.dll` (Sparx Japan's EA Addin) to extract the EA SQL schema and queries
-3. Implement `SqliteBackend` enquiry tools against a real `.qea` file (`EABase.qea` from the EA install is a convenient test fixture)
+2. ~~Decompile `MCP_EA.dll` (Sparx Japan's EA Addin) to extract the EA SQL schema and queries~~ — done, see `docs/ea-sql-schema.md`
+3. ~~Implement `SqliteBackend` enquiry tools against a real `.qea` file~~ — done (the 9 enquiry tools; extended enquiry tools remain)
 4. Implement `DbmsBackend` and `ComBackend`
 5. Wire up the remaining MCP tool registrations in `Tools/`
 
